@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="倒班表" />
+<meta name="theme-color" content="#ffffff" />
+<title>倒班表</title>
+<style>
+  :root{
+    --ink:#1c1c1e; --ink2:#5c5c62; --ink3:#8e8e93;
+    --line:#e9e9ec; --card:rgba(255,255,255,.72);
+    --day:#eaf0f7; --night:#24262b; --off:#f3f3f5;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #f2f5fa 0%, rgba(242,245,250,0) 60%),
+      radial-gradient(900px 500px at 100% 0%, #f7f4ef 0%, rgba(247,244,239,0) 55%),
+      #fbfbfd;
+    min-height:100vh;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:0 16px;}
+
+  /* ===== 顶栏 ===== */
+  .topbar{
+    position:sticky; top:0; z-index:10;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background:rgba(251,251,253,.82);
+    -webkit-backdrop-filter:saturate(180%) blur(18px);
+    backdrop-filter:saturate(180%) blur(18px);
+    border-bottom:1px solid rgba(0,0,0,.05);
+  }
+  .topbar-in{max-width:520px; margin:0 auto; display:flex; align-items:center; justify-content:space-between;}
+  .brand{display:flex; align-items:center; gap:9px;}
+  .brand svg{width:22px; height:22px;}
+  .brand span{font-size:17px; font-weight:600; letter-spacing:.5px;}
+  .tabbtn{
+    border:none; background:rgba(255,255,255,.9); border:1px solid var(--line);
+    color:var(--ink2); font-size:13px; padding:7px 13px; border-radius:999px;
+  }
+  .tabbtn.on{background:var(--ink); color:#fff; border-color:var(--ink);}
+
+  /* ===== 卡片 ===== */
+  .card{
+    background:var(--card);
+    -webkit-backdrop-filter:saturate(180%) blur(16px);
+    backdrop-filter:saturate(180%) blur(16px);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 6px 22px rgba(18,22,30,.06), inset 0 1px 0 rgba(255,255,255,.9);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-top:14px;
+  }
+  .card.plain{background:#fff; border:1px solid var(--line); box-shadow:0 4px 16px rgba(18,22,30,.04);}
+  .label{font-size:12px; color:var(--ink3); letter-spacing:.4px;}
+
+  /* ===== 今日在岗 ===== */
+  .hero-date{font-size:13px; color:var(--ink3);}
+  .hero-main{margin-top:8px; display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;}
+  .hero-crew{font-size:26px; font-weight:600; letter-spacing:1px;}
+  .badge{
+    display:inline-block; font-size:12px; padding:4px 10px; border-radius:999px;
+    background:var(--ink); color:#fff; letter-spacing:.3px;
+  }
+  .badge.light{background:#eef1f5; color:var(--ink2);}
+  .hero-sub{margin-top:8px; font-size:14px; color:var(--ink2);}
+  .hero-sub b{color:var(--ink); font-weight:600;}
+
+  .grid4{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:14px;}
+  .crewcell{
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:9px 11px; border-radius:12px; background:#fff; border:1px solid var(--line);
+    font-size:13px;
+  }
+  .crewcell.onduty{border-color:#cfd8e3; background:#f7fafd; box-shadow:0 2px 10px rgba(60,90,130,.08);}
+  .crewcell .nm{font-weight:600;}
+  .crewcell .st{font-size:11px; color:var(--ink3);}
+
+  /* ===== 交接 ===== */
+  .swap{display:flex; align-items:center; gap:10px; margin-top:12px;}
+  .swapbox{flex:1; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px;}
+  .swapbox .k{font-size:11px; color:var(--ink3);}
+  .swapbox .v{font-size:15px; font-weight:600; margin-top:3px;}
+  .arrow{font-size:15px; color:var(--ink3);}
+
+  /* ===== 倒计时 ===== */
+  .cd-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .cd{padding:12px; border-radius:14px; background:#fff; border:1px solid var(--line);}
+  .cd .k{font-size:11px; color:var(--ink3);}
+  .cd .v{font-size:17px; font-weight:600; margin-top:5px; letter-spacing:.5px;}
+  .unit{font-size:11px; color:var(--ink3); margin-left:3px; font-weight:400;}
+
+  /* ===== 七天表 ===== */
+  .rows{margin-top:4px;}
+  .row{display:flex; align-items:center; gap:10px; padding:11px 2px; border-bottom:1px solid #f1f1f4;}
+  .row:last-child{border-bottom:none;}
+  .row.today{background:#fafbfd; margin:0 -8px; padding-left:10px; padding-right:10px; border-radius:10px; border-bottom-color:transparent;}
+  .row .d{width:74px; font-size:13px; color:var(--ink2);}
+  .row .w{width:30px; font-size:12px; color:var(--ink3);}
+  .row .t{flex:1; font-size:13px; color:var(--ink3);}
+  .tag{display:inline-block; min-width:44px; text-align:center; font-size:12px; font-weight:600; padding:4px 9px; border-radius:8px;}
+  .tag.D{background:var(--day); color:#26527c;}
+  .tag.N{background:var(--night); color:#fff;}
+  .tag.O{background:var(--off); color:#9a9aa0; font-weight:500;}
+
+  /* ===== 设置 ===== */
+  .sec-title{font-size:13px; font-weight:600; color:var(--ink2); margin:22px 2px 0;}
+  .field{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid #f1f1f4;}
+  .field:last-child{border-bottom:none;}
+  .field label{font-size:13px; color:var(--ink2);}
+  input[type="text"],input[type="time"],input[type="number"],select{
+    font-family:inherit; font-size:13px; color:var(--ink);
+    border:1px solid var(--line); background:#fff; border-radius:9px;
+    padding:7px 10px; outline:none; max-width:150px;
+  }
+  input:focus,select:focus{border-color:#c9d3e0;}
+  .stepper{display:flex; align-items:center; gap:8px;}
+  .stepper button{width:28px; height:28px; border-radius:8px; border:1px solid var(--line); background:#fff; font-size:15px; color:var(--ink2); line-height:1;}
+  .stepper span{font-size:13px; min-width:20px; text-align:center;}
+
+  .matrix{overflow-x:auto; margin-top:10px; -webkit-overflow-scrolling:touch;}
+  table{border-collapse:collapse; width:max-content; margin:0 auto;}
+  th,td{padding:5px 2px; text-align:center; font-size:11px; font-weight:400; color:var(--ink3); min-width:30px;}
+  th.crew,td.crew{text-align:left; padding-left:2px; min-width:48px; color:var(--ink); font-size:12px; font-weight:600;}
+  .cell{
+    width:29px; height:27px; border-radius:7px; border:1px solid var(--line); background:#fff;
+    font-size:11px; font-weight:600; color:var(--ink2); padding:0;
+  }
+  .cell.D{background:var(--day); border-color:#dce5ef; color:#26527c;}
+  .cell.N{background:var(--night); border-color:var(--night); color:#fff;}
+  .cell.O{background:var(--off); color:#9a9aa0; font-weight:500;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    border:none; border-radius:12px; padding:11px 16px; font-size:13px; font-weight:500;
+    background:#fff; color:var(--ink2); border:1px solid var(--line);
+  }
+  .btn.primary{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .btn.danger{color:#a33a2e;}
+  .btn-row{display:flex; gap:10px; margin-top:14px;}
+  .btn-row .btn{flex:1;}
+
+  textarea{
+    width:100%; min-height:96px; font-family:ui-monospace,Menlo,monospace; font-size:12px;
+    border:1px solid var(--line); border-radius:12px; padding:10px; color:var(--ink2);
+    background:#fff; resize:vertical; outline:none;
+  }
+  .hint{font-size:11px; color:var(--ink3); line-height:1.7; margin-top:8px;}
+  .toast{
+    position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+    background:rgba(28,28,30,.92); color:#fff; font-size:13px; padding:9px 16px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:opacity .18s; z-index:30;
+  }
+  .toast.show{opacity:1;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.6" stroke-linecap="round">
+        <rect x="3" y="4.5" width="18" height="15" rx="4"/>
+        <path d="M8 9.5h8M8 13h5"/>
+      </svg>
+      <span>倒班表</span>
+    </div>
+    <div>
+      <button class="tabbtn on" id="tabHome">今天</button>
+      <button class="tabbtn" id="tabSet" style="margin-left:8px">设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 视图：今天 ===== -->
+<main class="wrap" id="viewHome">
+  <section class="card">
+    <div class="hero-date" id="heroDate">—</div>
+    <div class="hero-main">
+      <div class="hero-crew" id="heroCrew">—</div>
+      <span class="badge light" id="heroShift">—</span>
+    </div>
+    <div class="hero-sub" id="heroSub">—</div>
+    <div class="grid4" id="crewGrid"></div>
+  </section>
+
+  <section class="card">
+    <div class="label">我的班组 · 交接</div>
+    <div class="row" style="border-bottom:none; padding-top:8px;">
+      <div style="flex:1">
+        <div style="font-size:17px; font-weight:600;" id="myName">—</div>
+        <div style="font-size:12px; color:var(--ink3); margin-top:3px;" id="myDetail">—</div>
+      </div>
+      <span class="tag" id="myTag">—</span>
+    </div>
+    <div class="swap">
+      <div class="swapbox">
+        <div class="k">我接谁的班</div>
+        <div class="v" id="prevCrew">—</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="swapbox">
+        <div class="k">谁来接我的班</div>
+        <div class="v" id="nextCrew">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label">倒计时</div>
+    <div class="cd-row" style="margin-top:10px;">
+      <div class="cd"><div class="k" id="cd1k">距上班</div><div class="v" id="cd1v">—</div></div>
+      <div class="cd"><div class="k" id="cd2k">距休息</div><div class="v" id="cd2v">—</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label" style="margin-bottom:6px;">我的排班 · 未来 8 天</div>
+    <div class="rows" id="myRows"></div>
+  </section>
+</main>
+
+<!-- ===== 视图：设置 ===== -->
+<main class="wrap hidden" id="viewSet">
+  <section class="card">
+    <div class="label">基本</div>
+    <div class="field">
+      <label>我的班组</label>
+      <select id="selCrew"></select>
+    </div>
+    <div class="field">
+      <label>班组数</label>
+      <div class="stepper">
+        <button id="crewMinus">−</button><span id="crewCount">4</span><button id="crewPlus">＋</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>显示班组长姓名</label>
+      <input type="checkbox" id="chkLeader" style="width:20px;height:20px;" />
+    </div>
+  </section>
+
+  <div class="sec-title">班组名称</div>
+  <section class="card plain" id="crewNames"></section>
+
+  <div class="sec-title">班次时间</div>
+  <section class="card plain">
+    <div class="field"><label>白班 开始</label><input type="time" id="tDayStart" /></div>
+    <div class="field"><label>白班 结束</label><input type="time" id="tDayEnd" /></div>
+    <div class="field"><label>夜班 开始</label><input type="time" id="tNightStart" /></div>
+    <div class="field"><label>夜班 结束（次日）</label><input type="time" id="tNightEnd" /></div>
+    <div class="hint">夜班按「结束日」标注：比如 20:00–08:00 的夜班算在次日那一格。</div>
+  </section>
+
+  <div class="sec-title">排班周期</div>
+  <section class="card plain">
+    <div class="field">
+      <label>周期天数</label>
+      <div class="stepper">
+        <button id="cycMinus">−</button><span id="cycleCount">8</span><button id="cycPlus">＋</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>相位偏移（天）</label>
+      <input type="number" id="offsetInput" min="-30" max="30" step="1" style="max-width:80px" />
+    </div>
+    <div class="matrix" id="matrix"></div>
+    <div class="hint">点格子切换：白 → 夜 → 休。相位偏移用于整体顺延几天，看不懂就保持 0。</div>
+  </section>
+
+  <div class="sec-title">备份 / 分享给同事</div>
+  <section class="card plain">
+    <textarea id="cfgText" spellcheck="false" placeholder="点「导出配置」生成文本，发给同事后让对方粘贴到这里导入"></textarea>
+    <div class="btn-row">
+      <button class="btn" id="btnExport">导出配置</button>
+      <button class="btn" id="btnImport">导入配置</button>
+    </div>
+  </section>
+
+  <div class="btn-row">
+    <button class="btn danger" id="btnReset">恢复默认四班表</button>
+  </div>
+
+  <div class="hint" style="margin-top:18px;">
+    想放到手机桌面：在微信里点右上角「…」→ 在浏览器打开 → 分享 → 添加到主屏幕。<br/>
+    数据只存在这台手机上，换手机请用上面的配置文本迁移。
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   倒班表 · 网页版（单文件、离线可用）
+   数据模型：每班组一个长度为 cycleDays 的循环串，D=白 N=夜 O=休
+   日期到周期索引：idx = (dayIndex + offset) mod cycleDays
+   夜班归属：标注日 D 的夜班 = D-1 nightStart → D nightEnd
+   ===================================================================== */
+
+const DAY = 86400000;
+const STORE_KEY = 'shiftcal_web_v1';
+
+const DEF = {
+  epoch: '2026-01-01',
+  cycleDays: 8,
+  offset: 0,
+  myCrew: 3,
+  showLeader: false,
+  dayStart: '08:00', dayEnd: '20:00',
+  nightStart: '20:00', nightEnd: '08:00',
+  crews: [
+    { name: '一班', leader: '', pattern: ['N','O','O','D','O','N','D','O'] },
+    { name: '二班', leader: '', pattern: ['D','O','N','O','O','D','O','N'] },
+    { name: '三班', leader: '', pattern: ['O','D','O','N','D','O','N','O'] },
+    { name: '四班', leader: '', pattern: ['O','N','D','O','N','O','O','D'] }
+  ]
+};
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+let S = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return clone(DEF);
+    const o = JSON.parse(raw);
+    return Object.assign(clone(DEF), o, { crews: (o.crews && o.crews.length >= 2) ? o.crews : clone(DEF.crews) });
+  }catch(e){ return clone(DEF); }
+}
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){}
+}
+
+/* ---------- 日期工具 ---------- */
+function ymd(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function parseYmd(s){
+  const p = s.split('-').map(Number);
+  return new Date(p[0], p[1]-1, p[2]);
+}
+function sod(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function addDays(d, n){ const r = new Date(d); r.setDate(r.getDate() + n); return new Date(r.getFullYear(), r.getMonth(), r.getDate()); }
+function at(date, hm){
+  const p = String(hm).split(':').map(Number);
+  const r = sod(date); r.setHours(p[0]||0, p[1]||0, 0, 0); return r;
+}
+const WEEK = ['日','一','二','三','四','五','六'];
+function dayIdx(date){ return Math.round((sod(date) - parseYmd(S.epoch)) / DAY); }
+function typeOf(ci, date){
+  const n = S.cycleDays;
+  let i = (dayIdx(date) + (S.offset||0)) % n;
+  if(i < 0) i += n;
+  const p = S.crews[ci] && S.crews[ci].pattern;
+  return (p && p[i]) || 'O';
+}
+const TYPE_CN = { D:'白班', N:'夜班', O:'休息' };
+const TYPE_SHORT = { D:'白', N:'夜', O:'休' };
+
+/* ---------- 班次时间线 ---------- */
+function events(from, to){
+  const list = [];
+  let d = addDays(sod(from), -2);
+  const stop = addDays(sod(to), 2);
+  while(d <= stop){
+    S.crews.forEach(function(c, ci){
+      const t = typeOf(ci, d);
+      if(t === 'D'){
+        list.push({ ci, type:'D', start: at(d, S.dayStart), end: at(d, S.dayEnd), mark:d });
+      } else if(t === 'N'){
+        list.push({ ci, type:'N', start: at(addDays(d,-1), S.nightStart), end: at(d, S.nightEnd), mark:d });
+      }
+    });
+    d = addDays(d, 1);
+  }
+  return list.sort(function(a,b){ return a.start - b.start; });
+}
+function activeShift(now, ev){
+  return ev.find(function(e){ return e.start <= now && now < e.end; }) || null;
+}
+function prevShiftOf(target, ev){
+  if(!target) return null;
+  return ev.find(function(e){
+    return e.ci !== target.ci && Math.abs(e.end - target.start) < 60000;
+  }) || null;
+}
+function nextShiftOf(target, ev){
+  if(!target) return null;
+  return ev.find(function(e){
+    return e.ci !== target.ci && Math.abs(e.start - target.end) < 60000;
+  }) || null;
+}
+
+/* ---------- 文案 ---------- */
+function hhmm(d){ return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function fmtSpan(ms){
+  if(ms < 0) ms = 0;
+  const m = Math.floor(ms/60000);
+  const d = Math.floor(m/1440), h = Math.floor((m%1440)/60), mm = m%60;
+  if(d > 0) return d + '<span class="unit">天</span>' + h + '<span class="unit">小时</span>';
+  if(h > 0) return h + '<span class="unit">小时</span>' + mm + '<span class="unit">分</span>';
+  return mm + '<span class="unit">分</span>';
+}
+function shiftWindowText(e){
+  const st = e.start, en = e.end;
+  if(e.type === 'D') return '白班 ' + hhmm(st) + '–' + hhmm(en);
+  return '夜班 ' + hhmm(st) + '–次日 ' + hhmm(en);
+}
+
+/* ---------- 渲染：今天 ---------- */
+function renderHome(){
+  const now = new Date();
+  const ev = events(addDays(now,-1), addDays(now,14));
+
+  document.getElementById('heroDate').textContent =
+    now.getFullYear() + '年' + (now.getMonth()+1) + '月' + now.getDate() + '日 · 星期' + WEEK[now.getDay()];
+
+  const cur = activeShift(now, ev);
+  const heroCrew = document.getElementById('heroCrew');
+  const heroShift = document.getElementById('heroShift');
+  const heroSub = document.getElementById('heroSub');
+
+  if(cur){
+    const c = S.crews[cur.ci];
+    heroCrew.textContent = c.name + (S.showLeader && c.leader ? ' · ' + c.leader : '');
+    heroShift.textContent = TYPE_CN[cur.type];
+    heroShift.className = 'badge';
+    heroSub.innerHTML = shiftWindowText(cur) + ' · 还有 <b>' + fmtSpan(cur.end - now) + '</b> 下班';
+  }else{
+    heroCrew.textContent = '当前无人值班';
+    heroShift.textContent = '空档';
+    heroShift.className = 'badge light';
+    heroSub.textContent = '检查班次时间设置是否正确';
+  }
+
+  /* 四班组今日状态 */
+  const grid = document.getElementById('crewGrid');
+  grid.innerHTML = '';
+  S.crews.forEach(function(c, ci){
+    const t = typeOf(ci, now);
+    const cell = document.createElement('div');
+    cell.className = 'crewcell' + (cur && cur.ci === ci ? ' onduty' : '');
+    const nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = c.name + (S.showLeader && c.leader ? '（' + c.leader + '）' : '');
+    const st = document.createElement('div');
+    st.className = 'st';
+    st.textContent = TYPE_SHORT[t] + (t === 'O' ? '' : (t === 'D' ? ' ' + S.dayStart + '-' + S.dayEnd : ' ' + S.nightStart + '-次日' + S.nightEnd));
+    cell.appendChild(nm); cell.appendChild(st);
+    grid.appendChild(cell);
+  });
+
+  /* 我的班组 */
+  const my = S.crews[S.myCrew] || S.crews[0];
+  document.getElementById('myName').textContent = my.name + (S.showLeader && my.leader ? ' · ' + my.leader : '');
+  const myToday = typeOf(S.myCrew, now);
+  const myTag = document.getElementById('myTag');
+  myTag.textContent = TYPE_SHORT[myToday];
+  myTag.className = 'tag ' + myToday;
+  document.getElementById('myDetail').textContent = '今天 ' + TYPE_CN[myToday] +
+    (myToday === 'D' ? ' ' + S.dayStart + '–' + S.dayEnd :
+     myToday === 'N' ? ' ' + S.nightStart + '–次日 ' + S.nightEnd : '');
+
+  /* 交接：以我的当前/下一个班次为基准 */
+  const myCur = cur && cur.ci === S.myCrew ? cur : null;
+  const myNext = ev.filter(function(e){ return e.ci === S.myCrew && e.start > now; })[0] || null;
+  const target = myCur || myNext;
+  const prev = prevShiftOf(target, ev);
+  const next = nextShiftOf(target, ev);
+  const prevCrew = document.getElementById('prevCrew');
+  const nextCrew = document.getElementById('nextCrew');
+
+  if(target && prev){
+    const pc = S.crews[prev.ci];
+    prevCrew.innerHTML = pc.name + '<span style="font-size:11px;color:var(--ink3);font-weight:400;margin-left:5px;">' + TYPE_SHORT[prev.type] + '</span>';
+  }else{ prevCrew.textContent = '—'; }
+  if(target && next){
+    const nc = S.crews[next.ci];
+    nextCrew.innerHTML = nc.name + '<span style="font-size:11px;color:var(--ink3);font-weight:400;margin-left:5px;">' + TYPE_SHORT[next.type] + '</span>';
+  }else{ nextCrew.textContent = '—'; }
+
+  /* 倒计时 */
+  const cd1k = document.getElementById('cd1k'), cd1v = document.getElementById('cd1v');
+  const cd2k = document.getElementById('cd2k'), cd2v = document.getElementById('cd2v');
+
+  if(myCur){
+    cd1k.textContent = '在岗中 · 距下班';
+    cd1v.innerHTML = fmtSpan(myCur.end - now);
+  }else{
+    cd1k.textContent = '距上班';
+    cd1v.innerHTML = myNext ? fmtSpan(myNext.start - now) : '—';
+  }
+  cd2k.textContent = '距休息';
+  let restIn = -1;
+  for(let k = 0; k <= 60; k++){
+    if(typeOf(S.myCrew, addDays(now, k)) === 'O'){ restIn = k; break; }
+  }
+  cd2v.innerHTML = restIn === 0 ? '今天休' : (restIn > 0 ? restIn + '<span class="unit">天</span>' : '—');
+
+  /* 未来 8 天 */
+  const rows = document.getElementById('myRows');
+  rows.innerHTML = '';
+  for(let k = 0; k < 8; k++){
+    const d = addDays(now, k);
+    const t = typeOf(S.myCrew, d);
+    const el = document.createElement('div');
+    el.className = 'row' + (k === 0 ? ' today' : '');
+    const dEl = document.createElement('div');
+    dEl.className = 'd';
+    dEl.textContent = (d.getMonth()+1) + '月' + d.getDate() + '日';
+    const wEl = document.createElement('div');
+    wEl.className = 'w';
+    wEl.textContent = '周' + WEEK[d.getDay()];
+    const tEl = document.createElement('div');
+    tEl.className = 't';
+    tEl.textContent = t === 'D' ? (S.dayStart + ' – ' + S.dayEnd) :
+                      t === 'N' ? (S.nightStart + ' – 次日 ' + S.nightEnd) : '全天休息';
+    const tag = document.createElement('span');
+    tag.className = 'tag ' + t;
+    tag.textContent = TYPE_SHORT[t];
+    el.appendChild(dEl); el.appendChild(wEl); el.appendChild(tEl); el.appendChild(tag);
+    rows.appendChild(el);
+  }
+}
+
+/* ---------- 渲染：设置 ---------- */
+function renderSettings(){
+  const sel = document.getElementById('selCrew');
+  sel.innerHTML = '';
+  S.crews.forEach(function(c, i){
+    const o = document.createElement('option');
+    o.value = i; o.textContent = c.name;
+    if(i === S.myCrew) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  document.getElementById('crewCount').textContent = S.crews.length;
+  document.getElementById('cycleCount').textContent = S.cycleDays;
+  document.getElementById('chkLeader').checked = !!S.showLeader;
+  document.getElementById('tDayStart').value = S.dayStart;
+  document.getElementById('tDayEnd').value = S.dayEnd;
+  document.getElementById('tNightStart').value = S.nightStart;
+  document.getElementById('tNightEnd').value = S.nightEnd;
+  document.getElementById('offsetInput').value = S.offset || 0;
+
+  /* 班组名称输入 */
+  const names = document.getElementById('crewNames');
+  names.innerHTML = '';
+  S.crews.forEach(function(c, i){
+    const f = document.createElement('div');
+    f.className = 'field';
+    const l = document.createElement('label');
+    l.textContent = '班组 ' + (i+1);
+    const box = document.createElement('div');
+    box.style.display = 'flex'; box.style.gap = '8px';
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = c.name; inp.style.width = '88px'; inp.maxLength = 6;
+    inp.oninput = function(){ S.crews[i].name = inp.value || ('班组' + (i+1)); saveState(); renderHome(); };
+    const led = document.createElement('input');
+    led.type = 'text'; led.value = c.leader || ''; led.placeholder = '班组长'; led.style.width = '88px'; led.maxLength = 8;
+    led.oninput = function(){ S.crews[i].leader = led.value; saveState(); renderHome(); };
+    box.appendChild(inp); box.appendChild(led);
+    f.appendChild(l); f.appendChild(box);
+    names.appendChild(f);
+  });
+
+  /* 周期矩阵 */
+  const m = document.getElementById('matrix');
+  m.innerHTML = '';
+  const table = document.createElement('table');
+  const hr = document.createElement('tr');
+  const th0 = document.createElement('th'); th0.className = 'crew'; th0.textContent = '班组';
+  hr.appendChild(th0);
+  for(let i = 0; i < S.cycleDays; i++){
+    const th = document.createElement('th'); th.textContent = String(i+1); hr.appendChild(th);
+  }
+  table.appendChild(hr);
+
+  S.crews.forEach(function(c, ci){
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td');
+    td0.className = 'crew'; td0.textContent = c.name;
+    tr.appendChild(td0);
+    for(let i = 0; i < S.cycleDays; i++){
+      const td = document.createElement('td');
+      const b = document.createElement('button');
+      const t = c.pattern[i] || 'O';
+      b.className = 'cell ' + t;
+      b.textContent = TYPE_SHORT[t];
+      b.onclick = function(){
+        const nt = t === 'D' ? 'N' : t === 'N' ? 'O' : 'D';
+        S.crews[ci].pattern[i] = nt;
+        saveState(); renderSettings(); renderHome();
+      };
+      td.appendChild(b); tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  });
+  m.appendChild(table);
+}
+
+function renderAll(){ renderHome(); renderSettings(); }
+
+/* ---------- 交互 ---------- */
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ el.classList.remove('show'); }, 1800);
+}
+
+function bind(){
+  document.getElementById('tabHome').onclick = function(){
+    document.getElementById('viewHome').classList.remove('hidden');
+    document.getElementById('viewSet').classList.add('hidden');
+    this.classList.add('on');
+    document.getElementById('tabSet').classList.remove('on');
+    window.scrollTo(0,0); renderHome();
+  };
+  document.getElementById('tabSet').onclick = function(){
+    document.getElementById('viewSet').classList.remove('hidden');
+    document.getElementById('viewHome').classList.add('hidden');
+    this.classList.add('on');
+    document.getElementById('tabHome').classList.remove('on');
+    window.scrollTo(0,0); renderSettings();
+  };
+
+  document.getElementById('selCrew').onchange = function(){
+    S.myCrew = Number(this.value); saveState(); renderHome();
+  };
+
+  document.getElementById('crewPlus').onclick = function(){
+    if(S.crews.length >= 6) return toast('最多 6 个班组');
+    const d = DEF.crews[S.crews.length] || { name: '', leader: '', pattern: new Array(S.cycleDays).fill('O') };
+    const p = (d.pattern || []).slice(0, S.cycleDays);
+    while(p.length < S.cycleDays) p.push('O');
+    S.crews.push({ name: d.name || ('班组' + (S.crews.length+1)), leader: '', pattern: p });
+    saveState(); renderSettings(); renderHome();
+  };
+  document.getElementById('crewMinus').onclick = function(){
+    if(S.crews.length <= 2) return toast('至少 2 个班组');
+    S.crews.pop();
+    if(S.myCrew >= S.crews.length) S.myCrew = S.crews.length - 1;
+    saveState(); renderSettings(); renderHome();
+  };
+
+  document.getElementById('cycPlus').onclick = function(){
+    if(S.cycleDays >= 16) return toast('周期最多 16 天');
+    S.cycleDays++;
+    S.crews.forEach(function(c){ while(c.pattern.length < S.cycleDays) c.pattern.push('O'); });
+    saveState(); renderSettings(); renderHome();
+  };
+  document.getElementById('cycMinus').onclick = function(){
+    if(S.cycleDays <= 4) return toast('周期最少 4 天');
+    S.cycleDays--;
+    S.crews.forEach(function(c){ c.pattern = c.pattern.slice(0, S.cycleDays); });
+    saveState(); renderSettings(); renderHome();
+  };
+
+  document.getElementById('offsetInput').onchange = function(){
+    let v = parseInt(this.value, 10); if(isNaN(v)) v = 0;
+    S.offset = v; saveState(); renderHome();
+  };
+
+  document.getElementById('chkLeader').onchange = function(){
+    S.showLeader = this.checked; saveState(); renderHome();
+  };
+
+  ['tDayStart','tDayEnd','tNightStart','tNightEnd'].forEach(function(id){
+    document.getElementById(id).onchange = function(){
+      if(!this.value) return;
+      S[id] = this.value; saveState(); renderHome();
+    };
+  });
+
+  document.getElementById('btnReset').onclick = function(){
+    if(!confirm('恢复默认四班表？自定义的班组名称和周期会被清空。')) return;
+    S = clone(DEF); saveState(); renderSettings(); renderHome(); toast('已恢复默认四班表');
+  };
+
+  document.getElementById('btnExport').onclick = function(){
+    document.getElementById('cfgText').value = JSON.stringify(S);
+    toast('已生成配置文本，可发给同事');
+  };
+  document.getElementById('btnImport').onclick = function(){
+    const txt = document.getElementById('cfgText').value.trim();
+    if(!txt) return toast('先粘贴配置文本');
+    try{
+      const o = JSON.parse(txt);
+      if(!o.crews || !o.crews.length) throw new Error('格式不对');
+      S = Object.assign(clone(DEF), o);
+      saveState(); renderSettings(); renderHome(); toast('导入成功');
+    }catch(e){ toast('配置文本解析失败'); }
+  };
+}
+
+/* 每 30 秒刷新一次「今天」页，跨零点也会自动更新 */
+bind();
+renderAll();
+setInterval(function(){
+  if(!document.getElementById('viewHome').classList.contains('hidden')) renderHome();
+}, 30000);
+</script>
+</body>
+</html>
