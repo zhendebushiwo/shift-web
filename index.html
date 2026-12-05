@@ -364,6 +364,7 @@ const DEF = {
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 let S = loadState();
+if(location.protocol === 'file:'){ setTimeout(showOfflineTip, 0); }
 
 function loadState(){
   try{
@@ -373,8 +374,19 @@ function loadState(){
     return Object.assign(clone(DEF), o, { crews: (o.crews && o.crews.length >= 2) ? o.crews : clone(DEF.crews) });
   }catch(e){ return clone(DEF); }
 }
+let storageOK = true;
 function saveState(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){}
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); storageOK = true; }
+  catch(e){ storageOK = false; if(typeof showOfflineTip==='function') showOfflineTip(); }
+}
+/* 本地文件（file://）或存储被禁时给一条轻提示，避免用户以为设置丢了 */
+function showOfflineTip(){
+  if(document.getElementById('localTip')) return;
+  const el = document.createElement('div');
+  el.id = 'localTip';
+  el.style.cssText = 'position:sticky;top:0;z-index:20;background:#fff7e6;color:#8a5300;font-size:12.5px;line-height:1.5;padding:10px 16px;border-bottom:1px solid #f2e2c4;';
+  el.textContent = '本地文件模式：设置改动可能不会保存，改完请到「设置」里导出配置；日常使用建议在 Safari 打开在线版并「添加到主屏幕」，那样断网也能开。';
+  document.body.insertBefore(el, document.body.firstChild);
 }
 
 /* ---------- 日期工具 ---------- */
@@ -795,7 +807,7 @@ setInterval(function(){
 }, 30000);
 </script>
 <script>
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').catch(function () {});
   });
