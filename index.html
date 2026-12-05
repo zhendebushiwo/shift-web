@@ -111,6 +111,28 @@
   .tag.N{background:var(--night); color:#fff;}
   .tag.O{background:var(--off); color:#9a9aa0; font-weight:500;}
 
+
+  /* ===== 月历 ===== */
+  .cal-head{display:flex; align-items:center; justify-content:space-between;}
+  .cal-nav{border:none; background:transparent; font-size:20px; color:#8e8e93; width:36px; height:32px; line-height:1; padding:0;}
+  .cal-title{font-size:16px; font-weight:600; letter-spacing:.5px;}
+  .cal-week{display:flex; margin-top:8px;}
+  .cal-wk{flex:1; text-align:center; font-size:11px; color:#a2a2a8;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-top:4px;}
+  .cal-cell{height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px;}
+  .cal-cell.today{background:#f5f9fe;}
+  .cal-d{font-size:14px; color:#3c3c42; font-weight:500;}
+  .cal-chip{margin-top:4px; font-size:9px; padding:2px 7px; border-radius:5px; font-weight:600; letter-spacing:.3px;}
+  .cal-chip.D{background:#e7f0dd; color:#517c36;}
+  .cal-chip.N{background:#e6e9fa; color:#4553a4;}
+  .cal-chip.O{background:#e0f2f2; color:#277f83;}
+  .legend{display:flex; justify-content:center; gap:14px; margin-top:12px; font-size:10px; color:#8e8e93;}
+  .lg{display:flex; align-items:center; gap:5px;}
+  .dot{width:7px; height:7px; border-radius:2px; display:inline-block;}
+  .dot.D{background:#9dc472;}
+  .dot.N{background:#98a3ea;}
+  .dot.O{background:#6cc9cb;}
+
   /* ===== 设置 ===== */
   .sec-title{font-size:13px; font-weight:600; color:var(--ink2); margin:22px 2px 0;}
   .field{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid #f1f1f4;}
@@ -191,6 +213,21 @@
     </div>
     <div class="hero-sub" id="heroSub">—</div>
     <div class="grid4" id="crewGrid"></div>
+  </section>
+
+  <section class="card">
+    <div class="cal-head">
+      <button class="cal-nav" id="calPrev">‹</button>
+      <div class="cal-title" id="calTitle">—</div>
+      <button class="cal-nav" id="calNext">›</button>
+    </div>
+    <div class="cal-week" id="calWeek"></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="legend">
+      <span class="lg"><i class="dot D"></i>白班</span>
+      <span class="lg"><i class="dot N"></i>夜班</span>
+      <span class="lg"><i class="dot O"></i>休息</span>
+    </div>
   </section>
 
   <section class="card">
@@ -416,6 +453,47 @@ function shiftWindowText(e){
   return '夜班 ' + hhmm(st) + '–次日 ' + hhmm(en);
 }
 
+
+let calOffset = 0;
+
+function renderCalendar(now){
+  const base = new Date(now.getFullYear(), now.getMonth() + calOffset, 1);
+  const y = base.getFullYear(), m = base.getMonth() + 1;
+  document.getElementById('calTitle').textContent = y + '年' + m + '月';
+
+  const wk = document.getElementById('calWeek');
+  if(!wk.dataset.ready){
+    wk.dataset.ready = '1';
+    ['日','一','二','三','四','五','六'].forEach(function(t){
+      const el = document.createElement('div');
+      el.className = 'cal-wk'; el.textContent = t; wk.appendChild(el);
+    });
+  }
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  const dow = new Date(y, m-1, 1).getDay();
+  const days = new Date(y, m, 0).getDate();
+  for(let i = 0; i < dow; i++){
+    const blank = document.createElement('div');
+    blank.className = 'cal-cell';
+    grid.appendChild(blank);
+  }
+  for(let d = 1; d <= days; d++){
+    const date = new Date(y, m-1, d);
+    const t = typeOf(S.myCrew, date);
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (ymd(date) === ymd(now) ? ' today' : '');
+    const dn = document.createElement('div');
+    dn.className = 'cal-d'; dn.textContent = String(d);
+    const chip = document.createElement('div');
+    chip.className = 'cal-chip ' + t;
+    chip.textContent = TYPE_CN[t];
+    cell.appendChild(dn); cell.appendChild(chip);
+    grid.appendChild(cell);
+  }
+}
+
 /* ---------- 渲染：今天 ---------- */
 function renderHome(){
   const now = new Date();
@@ -530,6 +608,8 @@ function renderHome(){
     el.appendChild(dEl); el.appendChild(wEl); el.appendChild(tEl); el.appendChild(tag);
     rows.appendChild(el);
   }
+
+  renderCalendar(now);
 }
 
 /* ---------- 渲染：设置 ---------- */
@@ -634,6 +714,9 @@ function bind(){
     document.getElementById('tabHome').classList.remove('on');
     window.scrollTo(0,0); renderSettings();
   };
+
+  document.getElementById('calPrev').onclick = function(){ calOffset--; renderCalendar(new Date()); };
+  document.getElementById('calNext').onclick = function(){ calOffset++; renderCalendar(new Date()); };
 
   document.getElementById('selCrew').onchange = function(){
     S.myCrew = Number(this.value); saveState(); renderHome();
