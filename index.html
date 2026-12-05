@@ -794,5 +794,12 @@ setInterval(function(){
   if(!document.getElementById('viewHome').classList.contains('hidden')) renderHome();
 }, 30000);
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
